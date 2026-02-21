@@ -1,0 +1,738 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Anthony's Mumbai – Online Ordering</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+@font-face {
+  font-family: 'Eyesome Script';
+  src: url('Fonts/Eyesome Script.otf') format('opentype');
+}
+
+:root{
+  --bg:#0f0f0f;
+  --card:#1a1a1a;
+  --border:#2a2a2a;
+  --gold:#d4af37;
+  --text:#f5f5f5;
+  --muted:#b3b3b3;
+}*{box-sizing:border-box;font-family:system-ui}
+body{margin:0;background:var(--bg);color:var(--text)}
+
+header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 20px;border-bottom:1px solid var(--border)
+}
+header img{height:48px;background:#fff;padding:6px;border-radius:8px;cursor:pointer}
+
+.hidden{display:none}
+.container{padding:20px}
+
+.items{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:16px
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.card:hover{
+  transform: translateY(-4px);
+  box-shadow: 0 10px 22px rgba(0,0,0,.45);
+}
+.card img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.card-body{padding:14px}
+.desc{font-size:13px;color:var(--muted);min-height:38px}
+.price{color:var(--gold);font-weight:600;margin:6px 0}
+
+.qty{display:flex;gap:8px;align-items:center}
+.qty button{width:26px;height:26px}
+
+.admin-row{display:flex;gap:6px;margin-top:8px}
+
+.category-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin:22px 0 12px;cursor:pointer
+}
+.category-header:hover{
+  background: rgba(255,255,255,0.03);
+  padding: 8px 6px;
+  border-radius: 8px;
+}
+
+.category-header:hover h2{
+  color: var(--gold);
+}
+
+.category-header:hover .arrow{
+  transform: translateX(4px);
+}
+.arrow{transition:.2s}
+.open .arrow{transform:rotate(90deg)}
+
+button{
+  background:var(--gold);border:none;border-radius:8px;
+  padding:6px 10px;cursor:pointer;font-size:13px
+}
+button.secondary{background:#333;color:#fff}
+button.danger{background:#7a1c1c;color:#fff}
+
+.fab{
+  position:fixed;bottom:24px;right:24px;
+  background:#000;color:var(--gold);
+  width:72px;height:72px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;cursor:pointer
+}
+.badge{
+  position:absolute;top:-6px;right:-6px;
+  background:#000;color:var(--gold);
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center
+}
+
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  display:none;align-items:center;justify-content:center;
+  z-index:9999
+}
+.modal-box{
+  background:#1a1a1a;border-radius:14px;
+  padding:20px;width:90%;max-width:420px
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+.modal-box{
+  background:#1a1a1a;
+  border-radius:14px;
+  padding:20px;
+  width:90%;
+  max-width:420px;
+}
+
+input,textarea{
+  width:100%;
+  background:#000;
+  color:#fff;
+  border:1px solid #333;
+  border-radius:6px;
+  padding:8px;
+  margin-bottom:10px;
+}
+
+/* ===== CART SCROLL FIX ===== */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+.modal-box {
+  background: var(--card);
+  width: 92%;
+  max-width: 420px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 16px;
+}
+
+#cartItems {
+  flex: 1;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 10px;
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+.hint.show {
+  opacity: 1;
+}
+/* 🔴 BLINKING RED DOT */
+.blink-red{
+  display:inline-block;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:red;
+  margin-right:6px;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink{
+  50%{opacity:0.3}
+}
+/* WELCOME STRIP – slide in from LEFT */
+.welcome-strip{
+  background:#111;
+  border-bottom:1px solid var(--border);
+  color:var(--muted);
+  font-size:13px;
+  text-align:center;
+  padding:10px 14px;
+
+  /* start off-screen to the left */
+  transform: translateX(-30px);
+  opacity: 0;
+
+  transition: transform .45s ease, opacity .45s ease;
+}
+
+.welcome-strip.show{
+  transform: translateX(0);
+  opacity: 1;
+}
+/* FOOTER */
+.site-footer{
+  text-align:center;
+  padding:20px;
+  font-size:12px;
+  color:var(--muted);
+  border-top:1px solid var(--border);
+  margin-top:30px;
+}
+/* LUXURY BREATHING GLOW – STRONGER BUT CLEAN */
+.brand-name{
+  font-family:'Eyesome Script', cursive;
+  color: #f5f5f5;
+  text-shadow:
+    0 1px 2px rgba(0,0,0,0.45),     /* soft depth shadow */
+    0 0 6px rgba(255,255,255,0.25), /* visible inner glow */
+    0 0 14px rgba(255,255,255,0.18);/* outer halo */
+  animation: softBreath 8s ease-in-out infinite;
+}
+
+@keyframes softBreath{
+  0%, 100%{
+    text-shadow:
+      0 1px 2px rgba(0,0,0,0.45),
+      0 0 6px rgba(255,255,255,0.25),
+      0 0 14px rgba(255,255,255,0.18);
+  }
+  50%{
+    text-shadow:
+      0 2px 4px rgba(0,0,0,0.55),
+      0 0 10px rgba(255,255,255,0.4),
+      0 0 22px rgba(255,255,255,0.28);
+  }
+}
+.welcome-marquee{
+  background:#111;
+  border-bottom:1px solid var(--border);
+  overflow:hidden;
+  white-space:nowrap;
+}
+
+.marquee-track{
+  display:flex;
+  width:max-content;
+  gap:60px;
+  padding:10px 0;
+  animation: scrollText 28s linear infinite;
+}
+.marquee-track span{
+  font-size:13px;
+  color:var(--muted);
+  letter-spacing:0.3px;
+}
+
+.welcome-marquee:hover .marquee-track{
+  animation-play-state: paused;
+}
+
+@keyframes scrollText{
+  from{ transform: translateX(0); }
+  to{ transform: translateX(-100%); }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div style="display:flex;gap:12px;align-items:center">
+    <img src="logo.png" id="logo">
+    <div>
+<h1 class="brand-name" style="margin:0;">
+Anthony's Mumbai
+</h1>
+      <div style="color:var(--muted)">Estd. Lockdown 2020 · Home Kitchen · Goan Cuisine</div>
+<div id="storeStatus" style="margin-top:4px;font-size:13px;"></div>
+<div id="timeNow" style="font-size:12px;color:var(--muted);"></div>
+  </div>
+
+  <div id="adminBar" class="hidden">
+    <button onclick="addCategory()">➕ Category</button>
+    <button class="secondary" onclick="backup()">Backup</button>
+    <input type="file" id="restoreFile" hidden onchange="restore(event)">
+    <button class="secondary" onclick="restoreFile.click()">Restore</button>
+    <button class="danger" onclick="logoutAdmin()">Logout</button>
+  </div>
+</header>
+<div class="welcome-marquee">
+  <div class="marquee-track">
+    <span>Welcome · Home-cooked Goan food · Made fresh for every order</span>
+    <span>Deliveries done all through Mumbai via Wefast deliveries as per actuals</span>
+    <span>PAN INDIA & INTERNATIONAL DELIVERIES done through BLUE DART as per ACTUALS</span>
+    <span>Welcome · Home-cooked Goan food · Made fresh for every order</span>
+  </div>
+</div>
+<div class="container" id="menu"></div>
+
+<div class="fab" onclick="openCart()">
+  🛒<div class="badge" id="cartCount">0</div>
+</div>
+
+<!-- CART -->
+<div class="modal" id="cartModal">
+  <div class="modal-box">
+    <div id="cartItems"></div>
+    <hr>
+    <strong>Total ₹<span id="total">0</span></strong><br><br>
+    <button onclick="sendWhatsApp()">Send on WhatsApp</button>
+    <button class="secondary" onclick="closeCart()">Close</button>
+  </div>
+</div>
+
+<!-- ITEM FORM -->
+<div class="modal" id="itemModal">
+  <div class="modal-box">
+    <h3 id="itemTitle">Add Item</h3>
+    <input id="iName" placeholder="Item Name">
+    <textarea id="iDesc" placeholder="Description"></textarea>
+    <input id="iPrice" type="number" placeholder="Price">
+    <input id="iImage" placeholder="Image URL (optional)">
+    <button onclick="saveItem()">Save</button>
+    <button class="secondary" onclick="closeItem()">Cancel</button>
+  </div>
+</div>
+<script>
+// STEP 3: Automatic store open / close (IST)
+const OPEN_HOUR = 7;    // 7 AM
+const CLOSE_HOUR = 21;  // 9 PM
+// STEP 4: Live Time (IST)
+function showTime(){
+  var box = document.getElementById("timeNow");
+  if(!box) return;
+
+  var now = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
+  );
+
+  box.innerHTML = "🕒 " + now.toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  }) + " IST";
+}
+function updateStoreStatus() {
+  const status = document.getElementById("storeStatus");
+  if (!status) return;
+
+  const now = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
+  );
+  const hour = now.getHours();
+
+  if (hour >= OPEN_HOUR && hour < CLOSE_HOUR) {
+    status.innerHTML = "🟢 <strong>Open</strong> · Closes at 9:00 PM";
+    status.style.color = "#4caf50";
+  } else {
+   status.innerHTML = "<span class='blink-red'></span><strong>Closed</strong> · Opens at 7:00 AM";
+    status.style.color = "#ff5252";
+  }
+}
+
+// run once + auto update every minute
+document.addEventListener("DOMContentLoaded", () => {
+  updateStoreStatus();
+  setInterval(updateStoreStatus, 60000);
+showTime();
+  setInterval(showTime, 1000);
+setTimeout(() => {
+  document.querySelector(".welcome-strip")?.classList.add("show");
+}, 120);
+});
+let menuData={}, cart=[], admin=false, openCategories={};
+let customerName = "";
+let customerAddress = "";
+let currentCat=null,currentIndex=null;
+
+/* LOAD */
+const saved=localStorage.getItem("menuData");
+if(saved){
+  menuData=JSON.parse(saved);
+  render();
+}else{
+  fetch("menu.json")
+    .then(r=>r.json())
+    .then(d=>{
+      menuData=d;
+      save();
+      render();
+    });
+}
+
+function save(){
+  localStorage.setItem("menuData",JSON.stringify(menuData));
+}
+
+function logoutAdmin(){
+  admin=false;
+  adminBar.classList.add("hidden");
+  render();
+}
+
+/* ADD CATEGORY — FIXED */
+function addCategory(){
+  const name = prompt("New category name");
+  if(!name) return;
+  if(menuData[name]) return alert("Category already exists");
+
+  menuData[name] = [];
+  openCategories[name] = true;
+  save();
+  render();
+}
+
+/* RENDER */
+function render(){
+  menu.innerHTML="";
+  for(const c in menuData){
+    const open=openCategories[c] ?? false;
+    const wrap=document.createElement("div");
+    wrap.innerHTML=`
+      <div class="category-header ${open?"open":""}" onclick="toggle('${c}',this)">
+        <h2>${c}</h2><span class="arrow">▶</span>
+      </div>
+  <div class="hint" id="hint-${c}">Tap category to add more items</div>
+ <div class="items" style="display:${open?"grid":"none"}"></div>`;
+    const items=wrap.querySelector(".items");
+
+    menuData[c].forEach((i,x)=>{
+      const id=c+"_"+x;
+      const q=cart.find(k=>k.id===id)?.qty||0;
+      items.innerHTML+=`
+      <div class="card">
+        <img src="${i.image||'https://via.placeholder.com/300'}">
+        <div class="card-body">
+          <h3>${i.name}</h3>
+          <div class="desc">${i.description||""}</div>
+          <div class="price">₹${i.price}</div>
+          <div class="qty">
+            <button onclick="qty('${c}',${x},-1)">−</button>
+            <span>${q}</span>
+            <button onclick="qty('${c}',${x},1)">+</button>
+          </div>
+          ${admin?`
+          <div class="admin-row">
+            <button onclick="editItem('${c}',${x})">Edit</button>
+            <button class="danger" onclick="delItem('${c}',${x})">Delete</button>
+          </div>`:""}
+        </div>
+      </div>`;
+    });
+
+    if(admin){
+      items.innerHTML+=`<button onclick="addItem('${c}')">➕ Add Item</button>`;
+    }
+    menu.appendChild(wrap);
+  }
+  cartCount.innerText=cart.reduce((a,b)=>a+b.qty,0);
+}
+
+/* QTY + CATEGORY ATTACH */
+function qty(c,i,d){
+  const it = menuData[c][i];
+  const id = c+"_"+i;
+  const f = cart.find(x=>x.id===id);
+
+  if(d > 0){
+    if(f) {
+      f.qty++;
+    } else {
+      cart.push({
+        id,
+        name: it.name,
+        price: it.price,
+        qty: 1,
+        category: c
+      });
+
+      // AUTO-CLOSE CATEGORY + SHOW HINT (first add only)
+      openCategories[c] = false;
+
+      const hint = document.getElementById(`hint-${c}`);
+      if(hint){
+        hint.classList.add("show");
+        setTimeout(() => hint.classList.remove("show"), 2500);
+      }
+    }
+  } else if(f){
+    f.qty--;
+    if(f.qty <= 0) cart = cart.filter(x=>x.id !== id);
+  }
+
+  render();
+}
+/* CART */
+function openCart(){
+
+  // NAME
+  if(!customerName){
+    customerName = prompt("Enter your name");
+    if(!customerName) return;
+  }
+
+  // ADDRESS with SKIP (NO SAVING)
+  const addr = prompt(
+    "Enter delivery address\n\n(Repeat customer? Leave empty and press OK)"
+  );
+
+  if(addr === null) return;
+
+  if(addr.trim() === ""){
+    customerAddress = "Repeat customer – address already on file";
+  } else {
+    customerAddress = addr;
+  }
+
+  cartModal.style.display="flex";
+  cartItems.innerHTML="";
+  let t=0;
+
+  cart.forEach(i=>{
+    t+=i.price*i.qty;
+    cartItems.innerHTML+=`
+      <div>
+        <strong>${i.name}</strong><br>
+        ${i.category}<br>
+        Qty: ${i.qty} × ₹${i.price} = ₹${i.price*i.qty}
+      </div><br>`;
+  });
+
+  total.innerText=t;
+}
+
+function closeCart(){
+  cartModal.style.display="none";
+}
+/* WHATSAPP — FIXED */
+function sendWhatsApp(){
+  let msg=`🛒 *New Order*
+
+👤 Name: ${customerName}
+📍 Address: ${customerAddress}
+
+📦 Items:
+`;
+  let totalAmt=0;
+
+  cart.forEach(i=>{
+    msg+=`
+• ${i.name}
+  (${i.category})
+  ${i.qty} × ₹${i.price} = ₹${i.price*i.qty}
+`;
+    totalAmt+=i.price*i.qty;
+  });
+
+  msg+=`
+------------------
+💰 Total: ₹${totalAmt}
+`;
+
+  window.open(
+    `https://wa.me/917304564733?text=${encodeURIComponent(msg)}`,
+    "_blank"
+  );
+
+  customerName="";
+  customerAddress="";
+  cart=[];
+  closeCart();
+  render();
+}
+
+/* ITEM CRUD */
+function addItem(c){
+  currentCat=c;
+  currentIndex=null;
+  iName.value=iDesc.value=iImage.value="";
+  iPrice.value="";
+  itemModal.style.display="flex";
+}
+function editItem(c,i){
+  currentCat=c;
+  currentIndex=i;
+  const it=menuData[c][i];
+  iName.value=it.name;
+  iDesc.value=it.description;
+  iPrice.value=it.price;
+  iImage.value=it.image;
+  itemModal.style.display="flex";
+}
+function saveItem(){
+  const it={
+    name:iName.value,
+    description:iDesc.value,
+    price:+iPrice.value,
+    image:iImage.value
+  };
+  if(currentIndex===null) menuData[currentCat].push(it);
+  else menuData[currentCat][currentIndex]=it;
+
+  save();
+  render();
+  closeItem();
+}
+function closeItem(){
+  itemModal.style.display="none";
+}
+function delItem(c,i){
+  if(confirm("Delete item?")){
+    menuData[c].splice(i,1);
+    save();
+    render();
+  }
+}
+
+/* UI */
+function toggle(c,h){
+  const items = h.parentElement.querySelector(".items");
+  const open = items.style.display !== "none";
+
+  items.style.display = open ? "none" : "grid";
+  h.classList.toggle("open", !open);
+  openCategories[c] = !open;
+
+  // optional: hide hint when opening
+  const hint = document.getElementById(`hint-${c}`);
+  if(hint) hint.classList.remove("show");
+}
+/* BACKUP / RESTORE */
+function backup(){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(menuData,null,2)]));
+  a.download="menu-backup.json";
+  a.click();
+}
+function restore(e){
+  const r=new FileReader();
+  r.onload=()=>{
+    menuData=JSON.parse(r.result);
+    save();
+    render();
+  };
+  r.readAsText(e.target.files[0]);
+}
+/* HIDDEN ADMIN UNLOCK — KEYBOARD */
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.shiftKey && e.key === "A") {
+    const code = prompt("Enter access code");
+    if (code === "Kilachand@5117") {
+      admin = true;
+      adminBar.classList.remove("hidden");
+      render();
+    }
+  }
+});
+/* HIDDEN ADMIN UNLOCK — 5 LOGO CLICKS */
+let logoClicks = 0;
+let logoTimer = null;
+
+document.getElementById("logo").addEventListener("click", () => {
+  if (admin) return; // already logged in
+
+  logoClicks++;
+
+  if (logoClicks === 1) {
+    logoTimer = setTimeout(() => {
+      logoClicks = 0;
+    }, 3000); // 3 second window
+  }
+
+  if (logoClicks === 5) {
+    clearTimeout(logoTimer);
+    logoClicks = 0;
+
+    const code = prompt("Enter access code");
+    if (code === "Kilachand@5117") {
+      admin = true;
+      adminBar.classList.remove("hidden");
+      render();
+    }
+  }
+});
+// 🔐 CATEGORY RENAME ONLY (ADMIN • SAFE • NO DELETE)
+document.addEventListener("keydown", (e) => {
+  if (!admin) return;
+
+  if (e.ctrlKey && e.shiftKey && e.key === "C") {
+    const cats = Object.keys(menuData);
+    if (!cats.length) return;
+
+    const list = cats.map((c, i) => `${i + 1}. ${c}`).join("\n");
+
+    const pick = prompt(
+      "RENAME CATEGORY\n\nSelect category number:\n\n" + list
+    );
+
+    const index = parseInt(pick) - 1;
+    if (isNaN(index) || !cats[index]) return;
+
+    const oldName = cats[index];
+    const newName = prompt("Enter new category name", oldName);
+
+    if (!newName || newName === oldName) return;
+    if (menuData[newName]) {
+      alert("Category already exists");
+      return;
+    }
+
+    menuData[newName] = menuData[oldName];
+    delete menuData[oldName];
+
+    openCategories[newName] = openCategories[oldName];
+    delete openCategories[oldName];
+
+    save();
+    render();
+  }
+});
+</script>
+<footer class="site-footer">
+  © Anthony’s Mumbai<br>
+  Est. 2020 · Home Kitchen · Goan Cuisine
+</footer>
+
+</body>
+</html>
